@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>フェス参戦タイプ診断 | ライブ遠征お得ナビ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #161616;
+    --card: #1e1e1e;
+    --orange: #FF6B35;
+    --red: #E63946;
+    --gold: #FFD60A;
+    --text: #f0f0f0;
+    --muted: #777;
+    --border: #2a2a2a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ステージライト風アニメ背景 */
+  .stage-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .light {
+    position: absolute;
+    top: -100px;
+    width: 3px;
+    height: 60vh;
+    border-radius: 2px;
+    transform-origin: top center;
+    opacity: 0.07;
+    animation: swing 6s ease-in-out infinite;
+  }
+
+  .light:nth-child(1) { left: 15%; background: var(--orange); animation-delay: 0s; animation-duration: 5s; }
+  .light:nth-child(2) { left: 30%; background: #fff; animation-delay: 1s; animation-duration: 7s; }
+  .light:nth-child(3) { left: 50%; background: var(--red); animation-delay: 0.5s; animation-duration: 6s; }
+  .light:nth-child(4) { left: 70%; background: var(--gold); animation-delay: 1.5s; animation-duration: 8s; }
+  .light:nth-child(5) { left: 85%; background: var(--orange); animation-delay: 2s; animation-duration: 5.5s; }
+
+  @keyframes swing {
+    0%, 100% { transform: rotate(-20deg); }
+    50%       { transform: rotate(20deg); }
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  /* ヘッダー */
+  header {
+    text-align: center;
+    padding: 60px 0 40px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 16px;
+  }
+
+  header h1 {
+    font-size: clamp(28px, 7vw, 48px);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 16px;
+  }
+
+  header h1 em {
+    font-style: normal;
+    color: var(--orange);
+  }
+
+  header p {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* プログレスバー */
+  .progress-wrap {
+    margin-bottom: 32px;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--orange), var(--red));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* 質問カード */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--orange);
+    margin-bottom: 12px;
+  }
+
+  .q-text {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 24px;
+  }
+
+  /* 選択肢 */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    line-height: 1.5;
+  }
+
+  .option-btn:hover {
+    border-color: var(--orange);
+    background: #1a1000;
+    transform: translateX(4px);
+  }
+
+  .option-btn.selected {
+    border-color: var(--orange);
+    background: #1a1000;
+    color: var(--orange);
+  }
+
+  /* 結果画面 */
+  #result-screen {
+    display: none;
+    animation: fadeUp 0.4s ease;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 2px solid var(--orange);
+    border-radius: 20px;
+    padding: 40px 32px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .result-emoji {
+    font-size: 64px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .result-label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--orange);
+    margin-bottom: 8px;
+  }
+
+  .result-title {
+    font-size: clamp(24px, 6vw, 36px);
+    font-weight: 900;
+    margin-bottom: 16px;
+    line-height: 1.2;
+  }
+
+  .result-title span { color: var(--orange); }
+
+  .result-desc {
+    font-size: 15px;
+    color: #ccc;
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+
+  .result-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+
+  .tag {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* シェアボタン */
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #000;
+    border: 1px solid #333;
+    color: white;
+    padding: 14px 28px;
+    border-radius: 50px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+    font-family: inherit;
+    margin-bottom: 12px;
+  }
+
+  .share-btn:hover {
+    background: #1a1a1a;
+    border-color: #555;
+    transform: translateY(-2px);
+  }
+
+  .retry-btn {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    margin-top: 12px;
+  }
+
+  .retry-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* サイトリンク */
+  .site-link {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .site-link a { color: var(--orange); text-decoration: none; }
+
+  footer {
+    text-align: center;
+    padding: 40px 0 20px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  footer a { color: var(--orange); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="stage-bg">
+  <div class="light"></div>
+  <div class="light"></div>
+  <div class="light"></div>
+  <div class="light"></div>
+  <div class="light"></div>
+</div>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">ライブ遠征お得ナビ presents</p>
+    <h1>あなたの<br><em>フェス参戦タイプ</em><br>診断</h1>
+    <p>8問の質問に答えて、あなたのフェス参戦スタイルを診断！</p>
+  </header>
+
+  <!-- 診断画面 -->
+  <div id="quiz-screen">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="progress-text">質問 1 / 8</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="question-card" id="question-card">
+      <p class="q-number" id="q-number">Q 01</p>
+      <p class="q-text" id="q-text"></p>
+      <div class="options" id="options"></div>
+    </div>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result-screen">
+    <div class="result-card">
+      <span class="result-emoji" id="result-emoji"></span>
+      <p class="result-label">あなたのタイプは</p>
+      <h2 class="result-title" id="result-title"></h2>
+      <p class="result-desc" id="result-desc"></p>
+      <div class="result-tags" id="result-tags"></div>
+      <a id="share-btn" class="share-btn" href="#" target="_blank">
+        <span>𝕏</span> Xでシェアする
+      </a>
+      <button class="retry-btn" onclick="restart()">🔄 もう一度診断する</button>
+    </div>
+    <div class="site-link">
+      <p>フェス遠征をもっとお得に → <a href="https://shoku.tech/live" target="_blank">ライブ遠征お得ナビ</a></p>
+    </div>
+  </div>
+
+  <footer>
+    <a href="https://shoku.tech/live">ライブ遠征お得ナビ</a> | <a href="https://x.com/live_otokunavi">@live_otokunavi</a>
+  </footer>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "フェスに到着！まず最初にやることは？",
+    options: [
+      { text: "🗺️ タイムテーブルを確認してルートを組み立てる", scores: { planner: 3, veteran: 1 } },
+      { text: "🍺 まずフード&ドリンクエリアを偵察する", scores: { foodie: 3, party: 1 } },
+      { text: "📸 映えスポットを探して写真を撮る", scores: { snapper: 3, trend: 1 } },
+      { text: "🎯 目当てのアーティストのステージ前を確保しに行く", scores: { zealot: 3, mosh: 1 } },
+    ]
+  },
+  {
+    text: "理想のフェスの楽しみ方は？",
+    options: [
+      { text: "💪 前から2列目でモッシュしながら全力で盛り上がる", scores: { mosh: 3, zealot: 1 } },
+      { text: "🌿 後ろの芝生でゆったり音楽を楽しむ", scores: { chill: 3, foodie: 1 } },
+      { text: "📋 お目当て以外もたくさん発見したい", scores: { planner: 2, veteran: 2 } },
+      { text: "👥 友達と一緒にワイワイ楽しむ", scores: { party: 3, snapper: 1 } },
+    ]
+  },
+  {
+    text: "フェスの持ち物で絶対外せないものは？",
+    options: [
+      { text: "📱 モバイルバッテリー（スマホ命）", scores: { snapper: 2, trend: 2 } },
+      { text: "🎒 完璧な持ち物リスト（準備が命）", scores: { planner: 3, veteran: 1 } },
+      { text: "👟 動きやすいスニーカー（いつでも最前線へ）", scores: { mosh: 3, zealot: 1 } },
+      { text: "🪑 折りたたみチェア（快適さ最優先）", scores: { chill: 3, foodie: 1 } },
+    ]
+  },
+  {
+    text: "フェスのフードエリア、どう使う？",
+    options: [
+      { text: "🍜 全店制覇したいのでタイムテーブルと並行して計画する", scores: { foodie: 3, planner: 1 } },
+      { text: "⚡ 最小限で済ませてステージ前を離れない", scores: { zealot: 3, mosh: 1 } },
+      { text: "📸 映えグルメを見つけてInstagramに投稿する", scores: { snapper: 3, trend: 1 } },
+      { text: "🍻 友達とビール片手にまったりする", scores: { party: 3, chill: 1 } },
+    ]
+  },
+  {
+    text: "知らないアーティストのステージ、どうする？",
+    options: [
+      { text: "🎵 積極的に観に行く（新しい出会いが好き）", scores: { veteran: 3, planner: 1 } },
+      { text: "📱 SNSで評判を調べてから判断する", scores: { trend: 3, snapper: 1 } },
+      { text: "😴 お目当て以外は休憩タイム", scores: { zealot: 2, chill: 2 } },
+      { text: "👥 友達が行くなら一緒に行く", scores: { party: 3, chill: 1 } },
+    ]
+  },
+  {
+    text: "フェス後にSNSに投稿するとしたら？",
+    options: [
+      { text: "📸 こだわりの写真・動画をたくさん上げる", scores: { snapper: 3, trend: 1 } },
+      { text: "✍️ セトリや感想を長文でレポートする", scores: { veteran: 3, zealot: 1 } },
+      { text: "🤣 面白かった瞬間のネタを投稿する", scores: { party: 3, chill: 1 } },
+      { text: "😊 特に投稿しない（心の中にしまっておく）", scores: { mosh: 2, zealot: 2 } },
+    ]
+  },
+  {
+    text: "フェス遠征の宿泊、どうする？",
+    options: [
+      { text: "💰 とにかく安い宿を探してギリギリまで節約", scores: { planner: 2, mosh: 2 } },
+      { text: "🏨 ちょっと奮発していいホテルに泊まる", scores: { chill: 2, trend: 2 } },
+      { text: "🚌 夜行バスで行って節約する", scores: { zealot: 3, mosh: 1 } },
+      { text: "👥 友達とシェアして宿代を割り勘", scores: { party: 3, foodie: 1 } },
+    ]
+  },
+  {
+    text: "フェスで一番テンションが上がる瞬間は？",
+    options: [
+      { text: "🎸 お目当てが代表曲を演奏し始めた瞬間", scores: { zealot: 3, mosh: 1 } },
+      { text: "🌅 夕焼けの中でスローバラードが流れる瞬間", scores: { chill: 3, veteran: 1 } },
+      { text: "🤘 フロアが一体となって拳を上げる瞬間", scores: { mosh: 3, party: 1 } },
+      { text: "🍻 友達と「最高だね！」って言い合う瞬間", scores: { party: 3, snapper: 1 } },
+    ]
+  },
+];
+
+const types = {
+  planner: {
+    emoji: "📋",
+    title: "完璧計画型\n<span>フェスマエストロ</span>",
+    desc: "タイムテーブルは頭に叩き込み済み。移動ルート・フード・グッズ購入まで全て計算済み。あなたがいるとチームの満足度が爆上がりする縁の下の力持ち。遠征費の節約も得意なはず！",
+    tags: ["#計画力MAX", "#タイムテーブル命", "#節約遠征", "#頼れる存在"]
+  },
+  mosh: {
+    emoji: "🤘",
+    title: "最前線突撃型\n<span>モッシュウォーリアー</span>",
+    desc: "フェスはステージ前が全て。開演30分前には最前列をキープ完了。汗だくになっても笑顔。フェスが終わった後は心地よい疲労感に包まれる本物のライブ中毒者。",
+    tags: ["#最前列確保", "#モッシュ上等", "#汗だく上等", "#ライブ中毒"]
+  },
+  foodie: {
+    emoji: "🍜",
+    title: "グルメ探求型\n<span>フェス飯ハンター</span>",
+    desc: "フェスはフードエリアから始まる。全店の行列を見極め、効率よくうまいものを制覇する戦略家。インスタに上げるのは音楽よりもメシの写真が多め。フェス飯のレポートが一番充実している。",
+    tags: ["#フェス飯命", "#全店制覇", "#フードエリア最高", "#インスタ映え"]
+  },
+  snapper: {
+    emoji: "📸",
+    title: "記録撮影型\n<span>フォトグラファー</span>",
+    desc: "フェスの全瞬間を記録するのが使命。ベストショットが撮れた時の達成感は格別。写真を通じてフェスの魅力を伝えるインフルエンサー的存在。ストレージは常にギリギリ。",
+    tags: ["#写真命", "#ベストショット", "#インスタ勢", "#記録係"]
+  },
+  chill: {
+    emoji: "🌿",
+    title: "まったりゆったり型\n<span>チルアウト職人</span>",
+    desc: "芝生に寝転がって空と音楽を楽しむのが至高。人混みを避けてベストポジションを見つける達人。フェスの「雰囲気」を一番楽しんでいるのはあなたかもしれない。",
+    tags: ["#芝生最高", "#チル", "#マイペース", "#雰囲気を楽しむ"]
+  },
+  party: {
+    emoji: "🍻",
+    title: "みんなで盛り上がり型\n<span>パーティーキング</span>",
+    desc: "フェスは友達と楽しんでこそ！知らない人ともすぐ仲良くなれる社交性の塊。フェスの思い出は音楽より一緒に行った人との思い出が中心。あなたがいるとその場が明るくなる。",
+    tags: ["#友達と最高", "#社交的", "#パーティー大好き", "#コミュ力化け物"]
+  },
+  veteran: {
+    emoji: "🎖️",
+    title: "フェス歴戦型\n<span>ベテランフェスラー</span>",
+    desc: "フェス歴は長く、知識量は圧倒的。知らないアーティストも積極的に観て常に新しい出会いを求める音楽の求道者。若手バンドの名前も全部知ってるのはあなた。",
+    tags: ["#フェス歴長め", "#音楽知識豊富", "#新規発掘", "#ベテラン"]
+  },
+  zealot: {
+    emoji: "🔥",
+    title: "推し特化型\n<span>ガチ恋戦士</span>",
+    desc: "目当てのアーティスト以外は眼中なし。推しのために遠征費を惜しまず、夜行バスでも何でも来てしまう最強の愛情を持つ猛者。推しへの熱量はフェス会場で一番高い。",
+    tags: ["#推し活最優先", "#遠征費は惜しまない", "#一点集中", "#ガチ勢"]
+  },
+  trend: {
+    emoji: "✨",
+    title: "トレンド感度型\n<span>フェスインフルエンサー</span>",
+    desc: "SNSで話題のアーティストはいち早くチェック済み。フェスファッションも常に最先端。InstagramとXの更新頻度は誰より高く、フォロワーへの情報発信も欠かさない。",
+    tags: ["#トレンド敏感", "#ファッション重視", "#SNS更新マメ", "#インフルエンサー気質"]
+  },
+  planner2: {
+    emoji: "🚀",
+    title: "遠征マスター型\n<span>コスパ遠征王</span>",
+    desc: "新幹線の早割、じゃらんのポイント、高速バスの活用法まで全部把握。どんな遠征も最小コストで最大の満足を引き出す。このサイトと相性バツグンなあなたは遠征のプロ！",
+    tags: ["#遠征コスパ最強", "#じゃらん使いこなし", "#節約マスター", "#計画完璧"]
+  },
+};
+
+let current = 0;
+let scores = {};
+Object.keys(types).forEach(k => scores[k] = 0);
+
+function renderQuestion() {
+  const q = questions[current];
+  const pct = Math.round((current / questions.length) * 100);
+
+  document.getElementById('progress-text').textContent = `質問 ${current + 1} / ${questions.length}`;
+  document.getElementById('progress-pct').textContent = `${pct}%`;
+  document.getElementById('progress-fill').style.width = `${pct}%`;
+  document.getElementById('q-number').textContent = `Q ${String(current + 1).padStart(2, '0')}`;
+  document.getElementById('q-text').textContent = q.text;
+
+  const optionsEl = document.getElementById('options');
+  optionsEl.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.text;
+    btn.onclick = () => selectOption(opt.scores, btn);
+    optionsEl.appendChild(btn);
+  });
+
+  // カードをアニメーション
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'fadeUp 0.3s ease';
+}
+
+function selectOption(optScores, btn) {
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+
+  Object.entries(optScores).forEach(([k, v]) => {
+    if (scores[k] !== undefined) scores[k] += v;
+  });
+
+  setTimeout(() => {
+    current++;
+    if (current < questions.length) {
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  }, 350);
+}
+
+function showResult() {
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('progress-pct').textContent = '100%';
+
+  const topType = Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
+  const type = types[topType];
+
+  document.getElementById('result-emoji').textContent = type.emoji;
+  document.getElementById('result-title').innerHTML = type.title;
+  document.getElementById('result-desc').textContent = type.desc;
+
+  const tagsEl = document.getElementById('result-tags');
+  tagsEl.innerHTML = '';
+  type.tags.forEach(tag => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.textContent = tag;
+    tagsEl.appendChild(span);
+  });
+
+  const titleText = type.title.replace(/<[^>]+>/g, '');
+  const shareText = `私のフェス参戦タイプは「${titleText}」でした🎸\n${type.tags.slice(0,2).join(' ')}\n\nあなたも診断してみて👇\nhttps://live_otokunavi.github.io/fes-quiz/index.html`;
+  document.getElementById('share-btn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restart() {
+  current = 0;
+  Object.keys(scores).forEach(k => scores[k] = 0);
+  document.getElementById('quiz-screen').style.display = 'block';
+  document.getElementById('result-screen').style.display = 'none';
+  renderQuestion();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
